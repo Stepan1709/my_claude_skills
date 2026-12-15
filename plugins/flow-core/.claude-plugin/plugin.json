@@ -1,6 +1,6 @@
 {
   "name": "flow-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Общее ядро для devflow и gameflow: шлюзы, файл состояния, правила вопросов, принципы кода, экономный CI, документация, ревью.",
   "author": {
     "name": "Stepan1709"

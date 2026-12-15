@@ -10,10 +10,10 @@
 
 ## Документы
 
-- GDD: `docs/gdd.md`
-- Архитектура: `docs/architecture.md`, `docs/adr/`
-- Стиль: `docs/style-guide.md`
-- Плейтесты: `docs/playtests/`
+- GDD: `docs/gameflow/gdd.md`
+- Архитектура: `docs/gameflow/architecture.md`, `docs/gameflow/adr/`
+- Стиль: `docs/gameflow/style-guide.md`
+- Плейтесты: `docs/gameflow/playtests/`
 
 ## Правила
 
@@ -22,3 +22,4 @@
 - Расширение объёма относительно GDD только после согласия.
 - В `main` не пушить, только PR.
 - В коммитах, ветках, тегах и PR никаких упоминаний ИИ или Claude: без трейлеров Co-Authored-By, строк «Generated with» и ссылок на сессии.
+- Этот файл, `.claude/` и `docs/gameflow/` не коммитятся (`flow-core:local-files`). В коде, README и коммитах на них не ссылаться.

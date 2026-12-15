@@ -28,7 +28,16 @@ claude plugin install mattpocock-skills@claude-plugins-official
 
 Один раз в каждом репозитории, где используете скиллы Покока, запустите `/mattpocock-skills:setup-matt-pocock-skills`: он спросит про трекер задач, метки и папку документации.
 
-Обновление: `claude plugin marketplace update flow-skills`, затем `claude plugin update devflow@flow-skills` (и так же для gameflow).
+Обновление:
+
+```bash
+claude plugin marketplace update flow-skills
+claude plugin update flow-core@flow-skills
+claude plugin update devflow@flow-skills
+claude plugin update gameflow@flow-skills
+```
+
+Новая версия загрузится в следующей сессии или после `/reload-plugins` в открытой.
 
 ## Как пользоваться
 
@@ -63,14 +72,47 @@ claude plugin install mattpocock-skills@claude-plugins-official
 
 Чтобы подпись не появлялась и в проектах без оркестратора, добавьте тот же ключ `attribution` в свой `~/.claude/settings.json`.
 
+## Файлы агентской работы не попадают в репозиторий
+
+`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/`, `.mcp.json`, `docs/devflow/` и `docs/gameflow/` живут только на вашей машине. В `docs/devflow/` и `docs/gameflow/` лежит всё, что пишут оркестраторы: STATE.md, ТЗ или GDD, архитектура, ADR, глоссарий, тикеты, отчёты.
+
+В репозиторий идут обычные документы для людей: `README.md`, `CHANGELOG.md`, `.env.example` и, если вы включите это в `public_docs` в STATE.md, `docs/adr/` и `docs/architecture.md`, переписанные как обычная инженерная документация. Документы, которые были в репозитории раньше, остаются на месте.
+
+Как это обеспечено (подробно в скилле `flow-core:local-files`):
+
+1. Оркестратор при старте и в режиме adopt вписывает эти пути в `.git/info/exclude`. Это тот же `.gitignore`, только локальный: он не коммитится, поэтому сам не выдаёт работу агентов.
+2. Защитный хук не даёт добавить их в индекс и закоммитить, в том числе через `git add -A` и `git commit -a`.
+3. В режиме adopt оркестратор показывает, что из этого git уже отслеживает и есть ли следы ИИ в истории коммитов, и предлагает `git rm --cached`. Историю он не переписывает: это требует force-push и ломает клоны и открытые PR, решаете вы.
+
+### Резервная копия и другой компьютер
+
+Раз эти файлы не в репозитории, сохраняйте их сами. Два варианта:
+
+- копировать `CLAUDE.md`, `.claude/` и `docs/devflow/` (или `docs/gameflow/`) в папку вне проекта или в облачную папку;
+- держать их в отдельном приватном репозитории поверх той же рабочей папки:
+  ```bash
+  git init --bare "$HOME/.local-notes/<проект>.git"
+  alias notes='git --git-dir="$HOME/.local-notes/<проект>.git" --work-tree=.'
+  notes config status.showUntrackedFiles no
+  notes add -f CLAUDE.md .claude docs/devflow
+  notes commit -m "sync"
+  notes remote add origin <url приватного репозитория>
+  notes push -u origin HEAD
+  ```
+  На другом компьютере: `git clone --bare <url> "$HOME/.local-notes/<проект>.git"`, тот же `alias`, затем `notes checkout -- CLAUDE.md .claude docs/devflow` в папке проекта.
+
 ## Хуки
 
-Хуки работают, только если в проекте есть `docs/devflow/STATE.md` или `docs/gameflow/STATE.md`, поэтому другие проекты они не трогают. Нужен `python3` в PATH.
+Хуки работают, только если в проекте есть `docs/devflow/STATE.md` или `docs/gameflow/STATE.md`, поэтому другие проекты они не трогают.
+
+Нужен Python 3.9 или новее. Хуки сами ищут `python3`, `python` или `py -3`, так что на Windows подходит обычная установка с python.org. Если Python стоит в нестандартном месте, укажите путь в переменной `FLOW_PYTHON` в блоке `env` настроек Claude Code. На Windows хуки запускаются через Git Bash, он ставится вместе с Git for Windows.
+
+Если Python не найден, хук начала сессии пишет, как это исправить, а защитный хук блокирует команды в проектах под оркестратором, чтобы опасные команды не прошли без проверки.
 
 | Хук | Плагин | Что делает |
 |-----|--------|------------|
-| SessionStart | flow-core | напоминает Claude фазу и где лежит STATE.md |
-| PreToolUse (Bash) | flow-core | блокирует упоминания ИИ в коммитах, ветках и PR, force-push, пуш в main/master, `gh pr merge`, удаление данных в БД, `rm -r` вне проекта, удаление инфраструктуры, публикацию через butler |
+| SessionStart | flow-core | напоминает Claude фазу и где лежит STATE.md, предупреждает, если файлы агентской работы не исключены из git или уже отслеживаются |
+| PreToolUse (Bash, PowerShell) | flow-core | блокирует файлы агентской работы в `git add` и `git commit`, упоминания ИИ в коммитах, ветках и PR, force-push, пуш в main/master, `gh pr merge`, удаление данных в БД, `rm -r` вне проекта, удаление инфраструктуры, публикацию через butler |
 | Stop | flow-core | в фазе реализации гоняет быстрые тесты и не даёт закончить с красными тестами; выключается `stop_tests: off` в STATE.md |
 | PostToolUse | devflow | `ruff format` и `ruff check --fix` для изменённого `.py`, если ruff установлен |
 | PostToolUse | gameflow | `gdformat` и `gdlint` для изменённого `.gd`, если установлен gdtoolkit |
@@ -84,7 +126,7 @@ claude plugin install mattpocock-skills@claude-plugins-official
 1. Основа: скиллы Мэтта Покока, оркестратор над ними. Без них работает на собственных описаниях фаз.
 2. Свой репозиторий как личный маркетплейс (этот).
 3. Ядро плюс два плагина: `flow-core`, `devflow`, `gameflow`.
-4. Трекер: GitHub Issues с меткой `devflow`, если есть `gh` и удалённый репозиторий, иначе файлы в `docs/tickets/`.
+4. Трекер: GitHub Issues с меткой `devflow`, если есть `gh` и удалённый репозиторий, иначе файлы в `docs/devflow/tickets/`.
 5. Стек бэкенда: uv, FastAPI, PostgreSQL, SQLAlchemy 2 + Alembic, pytest, ruff, mypy, Docker.
 6. Шлюзы: Шлюз 0 для готовых проектов и четыре основных. Режим разрешений не меняется: какой вы выбрали в Claude Code, такой и работает.
 7. Экономный CI: только Linux, одна быстрая job, интеграционные тесты на `main` или по метке `run-integration`, Dependabot раз в месяц с группами и лимитом PR. Цель деплоя не задана, оркестратор спросит.
@@ -98,6 +140,7 @@ claude plugin install mattpocock-skills@claude-plugins-official
 
 Плагины ничего не устанавливают на вашу машину. По необходимости:
 
+- для всех: Python 3.9+ и Git (на Windows Git for Windows с Git Bash);
 - для devflow: `uv`, `git`, `gh` (для GitHub Issues и PR), Docker для интеграционных тестов;
 - для gameflow: Godot 4 (в PATH или через `GODOT_BIN`), gdUnit4 в проекте, по желанию gdtoolkit, Aseprite, Godot MCP и Aseprite MCP;
 - для релиза игры: аккаунт itch.io и ключ butler в секретах репозитория.
@@ -107,7 +150,7 @@ claude plugin install mattpocock-skills@claude-plugins-official
 ```
 .claude-plugin/marketplace.json
 plugins/
-  flow-core/   skills: state, gates, grilling, principles, git-conventions, frugal-ci, docs-sync, review, adopt-recon, evolve
+  flow-core/   skills: state, gates, grilling, principles, git-conventions, local-files, frugal-ci, docs-sync, review, adopt-recon, evolve
                agents: reviewer, ci-auditor, docs-writer, scout
   devflow/     skills: start, adopt, status, python-init, ci-setup, uat, release
                agents: architect, test-writer

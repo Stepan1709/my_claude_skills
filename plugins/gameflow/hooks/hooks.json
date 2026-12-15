@@ -4,7 +4,12 @@
       {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/gdformat_after_edit.py\"", "timeout": 60 }
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/run_py.sh\" \"${CLAUDE_PLUGIN_ROOT}/scripts/gdformat_after_edit.py\"",
+            "timeout": 60
+          }
         ]
       }
     ]

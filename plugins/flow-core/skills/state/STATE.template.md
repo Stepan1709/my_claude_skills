@@ -5,6 +5,7 @@ phase: 0
 phase_name: Инициализация
 tracker: github
 stop_tests: on
+public_docs: readme, changelog
 gates:
   gate0_adopt: n/a
   gate1_spec: pending
@@ -33,12 +34,12 @@ gates:
 
 ## Артефакты
 
-- ТЗ: docs/spec.md
-- Архитектура: docs/architecture.md, docs/adr/
-- Глоссарий: CONTEXT.md
-- План: GitHub Issues с меткой `devflow` или docs/tickets/
-- UAT: docs/uat/
-- Дорожная карта: docs/roadmap.md
+- ТЗ: docs/devflow/spec.md
+- Архитектура: docs/devflow/architecture.md, docs/devflow/adr/
+- Глоссарий: docs/devflow/CONTEXT.md
+- План: GitHub Issues с меткой `devflow` или docs/devflow/tickets/
+- UAT: docs/devflow/uat/
+- Дорожная карта: docs/devflow/roadmap.md
 
 ## Журнал
 

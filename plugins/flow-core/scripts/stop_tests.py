@@ -4,6 +4,8 @@
 и stop_tests не равно off. При падении возвращает 2, и Claude продолжает чинить.
 Повторный запуск в той же цепочке (stop_hook_active) не блокирует, чтобы не было петли.
 """
+from __future__ import annotations
+
 import os
 import shutil
 import subprocess
@@ -26,7 +28,13 @@ def test_command(flow: str, root) -> list[str] | None:
         return None
     if flow == "gameflow":
         script = root / "scripts" / "run_tests.sh"
-        if script.is_file() and os.access(script, os.X_OK):
+        if not script.is_file():
+            return None
+        if os.name == "nt":
+            # На Windows .sh запускается через bash из Git for Windows
+            bash = shutil.which("bash")
+            return [bash, script.as_posix()] if bash else None
+        if os.access(script, os.X_OK):
             return [str(script)]
     return None
 

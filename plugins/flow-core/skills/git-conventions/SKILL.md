@@ -18,9 +18,18 @@ user-invocable: false
 
 Как это обеспечено:
 
-1. В проекте файл `.claude/settings.json` с отключённой атрибуцией Claude Code (шаблон [project-settings.json](project-settings.json)). Его создают `devflow:python-init`, `gameflow:godot-init` и режим adopt после Шлюза 0.
+1. В проекте файл `.claude/settings.json` с отключённой атрибуцией Claude Code (шаблон [project-settings.json](project-settings.json)). Его создают `devflow:python-init`, `gameflow:godot-init` и режим adopt после Шлюза 0. Файл локальный и в git не попадает.
 2. Хук `flow-core` на Bash блокирует `git commit`, `git tag`, `gh pr create` и `gh release create`, если в тексте есть такие строки.
-3. Это правило в `CLAUDE.md` проекта.
+3. Это правило в `CLAUDE.md` проекта (тоже локальный файл).
+
+## Файлы агентской работы не коммитятся
+
+`CLAUDE.md`, `.claude/`, `docs/devflow/`, `docs/gameflow/` и остальное из списка `flow-core:local-files` живут только на машине разработчика. Исключены через `.git/info/exclude`, не через `.gitignore`.
+
+- Добавляй файлы в индекс по именам. `git add -A` и `git add .` безопасны только после исключения.
+- Не используй `git add -f` для этих путей.
+- В коде, тестах, README, CHANGELOG и сообщениях коммитов не ссылайся на локальные файлы: ни на ТЗ в `docs/devflow/`, ни на тикеты оттуда, ни на фазы и шлюзы. Ссылаться можно на issue в GitHub.
+- Хук `flow-core` блокирует `git add` и `git commit`, если в них попадают такие файлы.
 
 Если хук заблокировал команду, убери строку и повтори. Не обходи хук.
 

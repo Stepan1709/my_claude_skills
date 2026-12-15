@@ -3,6 +3,8 @@
 Работает, только если в проекте есть docs/gameflow/STATE.md и gdtoolkit есть в PATH.
 Ничего не устанавливает.
 """
+from __future__ import annotations
+
 import json
 import os
 import shutil

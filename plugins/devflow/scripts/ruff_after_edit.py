@@ -3,6 +3,8 @@
 Работает, только если в проекте есть docs/devflow/STATE.md и ruff доступен
 (в .venv проекта или в PATH). Ничего не устанавливает.
 """
+from __future__ import annotations
+
 import json
 import os
 import shutil
@@ -28,8 +30,9 @@ def main() -> int:
         path = root / path
     if not path.is_file():
         return 0
-    venv_ruff = root / ".venv" / "bin" / "ruff"
-    ruff = str(venv_ruff) if venv_ruff.is_file() else shutil.which("ruff")
+    venv_ruff = next((p for p in (root / ".venv" / "bin" / "ruff",
+                                  root / ".venv" / "Scripts" / "ruff.exe") if p.is_file()), None)
+    ruff = str(venv_ruff) if venv_ruff else shutil.which("ruff")
     if not ruff:
         return 0
     try:

@@ -12,9 +12,9 @@
 
 ## Документы
 
-- ТЗ: `docs/spec.md`
-- Архитектура: `docs/architecture.md`, решения в `docs/adr/`
-- Термины: `CONTEXT.md`
+- ТЗ: `docs/devflow/spec.md`
+- Архитектура: `docs/devflow/architecture.md`, решения в `docs/devflow/adr/`
+- Термины: `docs/devflow/CONTEXT.md`
 
 ## Правила
 
@@ -22,3 +22,4 @@
 - Тест на каждый критерий приёмки.
 - В `main` не пушить, только PR.
 - В коммитах, ветках, тегах и PR никаких упоминаний ИИ или Claude: без трейлеров Co-Authored-By, строк «Generated with» и ссылок на сессии.
+- Этот файл, `.claude/` и `docs/devflow/` не коммитятся (`flow-core:local-files`). В коде, README и коммитах на них не ссылаться.
