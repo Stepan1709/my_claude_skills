@@ -1,0 +1,12 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+# Сборки
+build/
+exports/
+# Отчёты тестов
+reports/
+# Системное
+.DS_Store
+Thumbs.db

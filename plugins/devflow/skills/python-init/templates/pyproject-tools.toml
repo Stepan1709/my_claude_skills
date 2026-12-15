@@ -1,0 +1,25 @@
+# Добавить в pyproject.toml проекта.
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "S", "RUF"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["src"]
+plugins = ["pydantic.mypy"]  # убрать, если pydantic не используется
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "integration: тесты с реальной БД и внешними сервисами, в CI только на main или по метке",
+  "slow: долгие тесты, не запускаются хуком Stop",
+]

@@ -1,0 +1,10 @@
+{
+  "name": "gameflow",
+  "version": "0.1.0",
+  "description": "Оркестратор разработки инди-игр на Godot 4: идея, GDD, прототип, архитектура сцен, TDD для логики, ассеты, плейтесты, баланс, экономный CI, релиз на itch.io, развитие. Режим adopt для готовых проектов.",
+  "author": {
+    "name": "Stepan1709"
+  },
+  "keywords": ["gamedev", "godot", "gdscript", "indie", "pixel-art", "workflow", "orchestrator"],
+  "dependencies": ["flow-core"]
+}

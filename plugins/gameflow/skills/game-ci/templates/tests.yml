@@ -1,0 +1,48 @@
+# Экономный CI тестов для Godot 4. Правила: flow-core:frugal-ci.
+# Перед коммитом: заменить 4.X на версию Godot проекта (тег образа barichello/godot-ci
+# должен существовать на Docker Hub) и сверить флаги run_tests.sh с версией gdUnit4.
+name: Tests
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "assets/source/**"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "assets/source/**"
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: barichello/godot-ci:4.X
+    env:
+      GODOT_BIN: godot
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache imported resources
+        uses: actions/cache@v5
+        with:
+          path: .godot/imported
+          key: godot-import-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: godot-import-
+      - name: Import
+        run: godot --headless --import || true
+      - name: Run gdUnit4
+        run: ./scripts/run_tests.sh
