@@ -1,0 +1,60 @@
+# Экспорт и загрузка на itch.io только по тегу v*. Правила: flow-core:frugal-ci.
+# Перед коммитом: заменить 4.X на версию Godot, имена пресетов на имена из
+# export_presets.cfg, сверить шаги с README godot-ci. Нужны:
+#   секрет BUTLER_API_KEY, переменные репозитория ITCH_USER и ITCH_GAME.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.X"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: barichello/godot-ci:4.X
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - preset: "Web"
+            path: build/web/index.html
+            channel: html5
+          - preset: "Windows Desktop"
+            path: build/windows/game.exe
+            channel: windows
+          - preset: "Linux"
+            path: build/linux/game.x86_64
+            channel: linux
+    steps:
+      - uses: actions/checkout@v7
+      - name: Export templates into HOME
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/
+          if [ -d /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ]; then
+            cp -r /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/
+          fi
+      - name: Export
+        run: |
+          mkdir -p "$(dirname "${{ matrix.path }}")"
+          godot --headless --import || true
+          godot --headless --export-release "${{ matrix.preset }}" "${{ matrix.path }}"
+      - name: Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          butler push "$(dirname "${{ matrix.path }}")" \
+            "${{ vars.ITCH_USER }}/${{ vars.ITCH_GAME }}:${{ matrix.channel }}" \
+            --userversion "${GITHUB_REF_NAME}"

@@ -1,0 +1,30 @@
+{
+  "name": "flow-skills",
+  "owner": {
+    "name": "Stepan1709"
+  },
+  "metadata": {
+    "description": "Оркестраторы полного цикла разработки для Claude Code: devflow (Python-бэкенд) и gameflow (инди-игры на Godot 4) на общем ядре flow-core.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "flow-core",
+      "source": "./plugins/flow-core",
+      "description": "Общее ядро: шлюзы, файл состояния, правила уточняющих вопросов, экономный CI, синхронизация документации, ревью и агенты-помощники.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "devflow",
+      "source": "./plugins/devflow",
+      "description": "Python-бэкенд от идеи до прода: ТЗ, архитектура, план, TDD, CI/CD, документация, UAT, ревью, релиз, развитие. Есть режим adopt для готовых проектов.",
+      "version": "0.1.0"
+    },
+    {
+      "name": "gameflow",
+      "source": "./plugins/gameflow",
+      "description": "Инди-игры на Godot 4 от идеи до релиза на itch.io: GDD, прототип, архитектура сцен, тесты gdUnit4, плейтесты, баланс, ассеты, экспорт.",
+      "version": "0.1.0"
+    }
+  ]
+}
