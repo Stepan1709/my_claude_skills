@@ -1,15 +1,26 @@
-"""PreToolUse для Bash: блокирует опасные команды в проектах под devflow/gameflow.
+"""PreToolUse для Bash и PowerShell: блокирует опасные команды в проектах под devflow/gameflow.
 
 Действует, только если в проекте есть docs/devflow/STATE.md или docs/gameflow/STATE.md.
+Кроме опасных команд не пускает в git файлы агентской работы (LOCAL_ONLY в flow_state.py).
 Отключить целиком: переменная окружения FLOW_GUARD=off в настройках Claude Code.
 """
+from __future__ import annotations
+
 import os
 import re
+import shlex
 import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
-from flow_state import find_state, project_dir, read_input  # noqa: E402
+from flow_state import (  # noqa: E402
+    LOCAL_ONLY,
+    find_state,
+    git_names,
+    is_local_only,
+    project_dir,
+    read_input,
+)
 
 RULES = [
     (r"\bgit\s+push\b[^;&|]*(\s--force\b|\s-f\b|\s--force-with-lease\b|\s\+\S)",
@@ -60,6 +71,18 @@ def ai_attribution(cmd: str) -> str | None:
 RM_RE = re.compile(r"\brm\s+(-[a-zA-Z]*\s+)*(?P<target>[^\s;&|]+)")
 
 
+def absolute_target(target: str) -> Path | None:
+    """Абсолютный путь из аргумента rm, с учётом путей Git Bash (/d/...) и C:/ на Windows."""
+    t = target.replace("\\", "/")
+    if os.name == "nt":
+        m = re.match(r"^/([a-zA-Z])(/.*)?$", t)
+        if m:
+            t = f"{m.group(1)}:{m.group(2) or '/'}"
+    if t.startswith("/") or re.match(r"^[A-Za-z]:/", t):
+        return Path(t)
+    return None
+
+
 def rm_outside_project(cmd: str, root: Path) -> str | None:
     for m in RM_RE.finditer(cmd):
         flags = m.group(0)
@@ -68,14 +91,95 @@ def rm_outside_project(cmd: str, root: Path) -> str | None:
         target = m.group("target").strip("'\"")
         if target in ("/", "~", "*", ".", "..") or target.startswith(("~", "$HOME")):
             return target
-        if target.startswith("/"):
+        path = absolute_target(target)
+        if path is not None:
             try:
-                Path(target).resolve().relative_to(root.resolve())
+                path.resolve().relative_to(root.resolve())
             except ValueError:
                 return target
         if target.startswith(".."):
             return target
     return None
+
+
+# --- Файлы агентской работы не попадают в git ---
+
+GIT_ADD_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:add|stage)\b(?P<args>[^;&|]*)", re.I)
+GIT_COMMIT_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?commit\b(?P<args>[^;&|]*)", re.I)
+# Ключи commit, за которыми идёт значение, а не путь
+COMMIT_VALUE_FLAGS = {"-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date",
+                      "--template", "--fixup", "--squash", "--reuse-message", "--reedit-message",
+                      "--trailer", "--cleanup", "-S", "--gpg-sign"}
+
+
+def split_args(args: str) -> list[str]:
+    try:
+        return shlex.split(args, posix=True)
+    except ValueError:
+        return args.split()
+
+
+def would_stage_all(root: Path) -> list[str]:
+    """Что добавит git add -A: изменённые отслеживаемые и неисключённые новые файлы."""
+    return (git_names(root, "diff", "--name-only", "--diff-filter=d")
+            + git_names(root, "ls-files", "--others", "--exclude-standard"))
+
+
+def parent_of_local(spec: str) -> bool:
+    spec = spec.replace("\\", "/").rstrip("/")
+    while spec.startswith("./"):
+        spec = spec[2:]
+    if spec in ("", ".", "*", ":/", ":"):
+        return True
+    return any(item.lower().startswith(spec.lower() + "/") for item in LOCAL_ONLY)
+
+
+def local_files_block(cmd: str, root: Path) -> str | None:
+    found: list[str] = []
+    stage_all = False
+    for m in GIT_ADD_RE.finditer(cmd):
+        tokens = split_args(m.group("args"))
+        force = any(t in ("-f", "--force") or re.fullmatch(r"-[a-zA-Z]*f[a-zA-Z]*", t) for t in tokens)
+        specs = [t for t in tokens if not t.startswith("-")]
+        if any(t in ("-A", "--all", "-u", "--update") for t in tokens) or not specs:
+            stage_all = True
+        for spec in specs:
+            if is_local_only(spec):
+                found.append(spec)
+            elif parent_of_local(spec):
+                if force:
+                    found.append(spec + " (с -f)")
+                stage_all = True
+    commit = None
+    for m in GIT_COMMIT_RE.finditer(cmd):
+        commit = m
+        tokens = split_args(m.group("args"))
+        skip = False
+        for t in tokens:
+            if skip:
+                skip = False
+                continue
+            if t in COMMIT_VALUE_FLAGS:
+                skip = True
+                continue
+            if t.startswith("-"):
+                if t == "--all" or (not t.startswith("--") and "a" in t[1:].split("m")[0]):
+                    stage_all = True
+                continue
+            if is_local_only(t):
+                found.append(t)
+    if commit is not None:
+        found += git_names(root, "diff", "--cached", "--name-only", "--diff-filter=d")
+    if stage_all and (commit is not None or GIT_ADD_RE.search(cmd)):
+        found += would_stage_all(root)
+    local = sorted({f for f in found if is_local_only(f.split(" (")[0]) or f.endswith("(с -f)")})
+    if not local:
+        return None
+    shown = ", ".join(local[:8]) + (" и другие" if len(local) > 8 else "")
+    return (f"Файлы агентской работы не попадают в git: {shown}. "
+            "Уберите их из индекса (git restore --staged <путь>), добавляйте файлы по именам "
+            "и проверьте исключения по скиллу flow-core:local-files. "
+            "Если файл уже отслеживается, предложите человеку git rm --cached.")
 
 
 def main() -> int:
@@ -94,6 +198,10 @@ def main() -> int:
             print(f"[{flow} guard] {message}", file=sys.stderr)
             return 2
     message = ai_attribution(cmd)
+    if message:
+        print(f"[{flow} guard] {message}", file=sys.stderr)
+        return 2
+    message = local_files_block(cmd, root)
     if message:
         print(f"[{flow} guard] {message}", file=sys.stderr)
         return 2
