@@ -1,6 +1,7 @@
 ---
 name: godot-architect
 description: Архитектор игры на Godot 4 и GDScript - сцены и композиция, autoload, сигналы, машины состояний, данные в Resources, пулы объектов, граница логики и представления, сохранения. Предлагает варианты и черновики ADR. Использовать в фазе 3 gameflow и при крупных изменениях структуры игры.
+model: opus
 tools: Read, Grep, Glob, Write
 ---
 
