@@ -1,6 +1,7 @@
 ---
 name: test-writer
 description: Пишет падающие тесты pytest по критериям приёмки тикета до реализации (красный шаг TDD) - юнит и интеграционные. Использовать в фазе 4 devflow перед реализацией тикета и при покрытии старого кода тестами в режиме adopt.
+model: sonnet
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

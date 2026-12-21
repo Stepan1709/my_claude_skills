@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Независимый ревьюер изменений, только чтение. Проверяет корректность, соответствие ТЗ и ADR, тесты, безопасность и сопровождаемость и возвращает список находок по важности. Использовать из скилла flow-core:review и перед мержем PR.
-model: sonnet
+model: opus
 tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write
 ---

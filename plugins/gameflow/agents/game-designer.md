@@ -1,7 +1,7 @@
 ---
 name: game-designer
 description: Геймдизайнер для 2D инди-игр (tower defense, рогалики, bullet hell и bullet heaven) - помогает с GDD, core loop, механиками, прогрессией и балансом, предлагает варианты, но не решает за человека. Использовать в фазах 1, 2 и 8 gameflow.
-model: inherit
+model: sonnet
 tools: Read, Grep, Glob, Write
 ---
 
